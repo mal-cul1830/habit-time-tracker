@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Untethered — Habit Freedom Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RESET & VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0a0c0f;
+  --surface:   #111318;
+  --surface2:  #181c22;
+  --border:    #1e2330;
+  --border2:   #252b38;
+  --text:      #dde3ed;
+  --text2:     #8a92a3;
+  --text3:     #4f5668;
+  --accent:    #6ee7b7;      /* emerald */
+  --accent2:   #34d399;
+  --danger:    #f87171;
+  --danger2:   #ef4444;
+  --amber:     #fbbf24;
+  --blue:      #60a5fa;
+  --radius:    14px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.5);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Geist Mono', monospace;
+  min-height: 100vh;
+  padding: 0;
+  position: relative;
+}
+
+/* Ambient background */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 800px 600px at 70% 10%, rgba(110,231,183,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 600px 500px at 10% 80%, rgba(96,165,250,0.04) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.app-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 3rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.brand h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.brand p {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-top: 0.4rem;
+}
+
+.btn-new {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(110,231,183,0.1);
+  color: var(--accent);
+  border: 1px solid rgba(110,231,183,0.25);
+  border-radius: 10px;
+  padding: 0.65rem 1.2rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-new:hover {
+  background: rgba(110,231,183,0.18);
+  border-color: rgba(110,231,183,0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(110,231,183,0.1);
+}
+
+/* ============================================================
+   GRID
+   ============================================================ */
+.trackers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+/* ============================================================
+   TRACKER CARD
+   ============================================================ */
+.tracker-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  animation: card-in 0.35s ease both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+.tracker-card:hover {
+  border-color: var(--border2);
+  box-shadow: var(--shadow);
+}
+
+.tracker-card.flashing .card-timer { animation: flash-danger 0.7s ease; }
+@keyframes flash-danger {
+  0%,100% { color: var(--text); }
+  40%     { color: var(--danger); }
+}
+
+/* Top accent bar */
+.card-accent-bar {
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--card-color, var(--accent)) 40%, transparent 100%);
+  opacity: 0.7;
+}
+
+/* Card header */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.1rem 0.5rem;
+  gap: 0.5rem;
+}
+
+.card-icon-name {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.card-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.card-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: 1.1rem;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+.card-menu-btn {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  padding: 0.3rem;
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.2s, background 0.2s;
+  position: relative;
+}
+.card-menu-btn:hover { color: var(--text2); background: var(--surface2); }
+
+/* Dropdown menu */
+.card-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 50;
+  min-width: 160px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  animation: dropdown-in 0.15s ease;
+}
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+.card-dropdown.open { display: block; }
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  color: var(--text2);
+  transition: background 0.15s, color 0.15s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: 'Geist Mono', monospace;
+}
+.dropdown-item:hover { background: var(--border); color: var(--text); }
+.dropdown-item.danger { color: var(--danger); }
+.dropdown-item.danger:hover { background: rgba(248,113,113,0.1); }
+.dropdown-item + .dropdown-item { border-top: 1px solid var(--border); }
+
+/* Timer */
+.card-body { padding: 0.5rem 1.1rem 1rem; flex: 1; }
+
+.card-timer {
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.card-days {
+  font-size: 0.68rem;
+  color: var(--text3);
+  margin-top: 0.3rem;
+  min-height: 1em;
+  letter-spacing: 0.05em;
+}
+
+/* Progress bar */
+.card-progress-wrap {
+  margin-top: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.card-progress-track {
+  flex: 1;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.card-progress-fill {
+  height: 100%;
+  background: var(--card-color, var(--accent));
+  border-radius: 2px;
+  transition: width 1s linear;
+  min-width: 2px;
+}
+
+.card-progress-label {
+  font-size: 0.6rem;
+  color: var(--text3);
+  white-space: nowrap;
+}
+
+/* Card footer */
+.card-footer {
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 0.6rem;
+}
+
+.btn-slip {
+  flex: 1;
+  background: rgba(248,113,113,0.08);
+  color: var(--danger);
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-slip:hover {
+  background: rgba(248,113,113,0.16);
+  border-color: rgba(248,113,113,0.45);
+}
+
+.btn-history-toggle {
+  background: var(--surface2);
+  color: var(--text3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-history-toggle:hover { color: var(--text2); border-color: var(--border2); }
+
+/* History panel */
+.card-history {
+  display: none;
+  padding: 0 1.1rem 1rem;
+  border-top: 1px solid var(--border);
+  animation: slide-down 0.2s ease;
+}
+.card-history.open { display: block; }
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.history-title {
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: 0.75rem 0 0.5rem;
+}
+
+.history-empty { font-size: 0.7rem; color: var(--text3); padding: 0.3rem 0; }
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.68rem;
+}
+.history-row:first-child { border-top: none; }
+.history-dur { color: var(--text2); }
+.history-date { color: var(--text3); font-size: 0.62rem; }
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 5rem 2rem;
+  color: var(--text3);
+}
+.empty-state .emoji { font-size: 3rem; margin-bottom: 1rem; }
+.empty-state h2 { font-family: 'Instrument Serif', serif; font-size: 1.6rem; font-weight: 400; color: var(--text2); margin-bottom: 0.5rem; }
+.empty-state p { font-size: 0.75rem; line-height: 1.8; max-width: 320px; margin: 0 auto; }
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  backdrop-filter: blur(6px);
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 18px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  animation: modal-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.modal-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  margin-bottom: 0.3rem;
+  letter-spacing: -0.02em;
+}
+
+.modal-sub {
+  font-size: 0.7rem;
+  color: var(--text2);
+  line-height: 1.7;
+  margin-bottom: 1.5rem;
+}
+
+.form-group { margin-bottom: 1rem; }
+
+.form-label {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 0.4rem;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.82rem;
+  padding: 0.65rem 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+
+.form-input::placeholder { color: var(--text3); }
+
+/* Emoji picker */
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+.emoji-opt {
+  font-size: 1.2rem;
+  text-align: center;
+  padding: 0.3rem;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: background 0.15s, border-color 0.15s;
+  background: none;
+}
+.emoji-opt:hover { background: var(--surface2); }
+.emoji-opt.selected { border-color: var(--accent); background: rgba(110,231,183,0.1); }
+
+/* Color picker */
+.color-grid {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.color-swatch {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected { border-color: var(--text); transform: scale(1.15); }
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.btn-modal-cancel {
+  background: transparent;
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  padding: 0.7rem 1.1rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-modal-cancel:hover { color: var(--text); border-color: var(--text3); }
+
+.btn-modal-confirm {
+  flex: 1;
+  background: rgba(110,231,183,0.12);
+  color: var(--accent);
+  border: 1px solid rgba(110,231,183,0.3);
+  border-radius: 9px;
+  padding: 0.7rem 1rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-modal-confirm:hover {
+  background: rgba(110,231,183,0.2);
+  border-color: rgba(110,231,183,0.55);
+}
+
+.btn-modal-danger {
+  flex: 1;
+  background: rgba(248,113,113,0.1);
+  color: var(--danger);
+  border: 1px solid rgba(248,113,113,0.3);
+  border-radius: 9px;
+  padding: 0.7rem 1rem;
+  font-family: 'Geist Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-modal-danger:hover { background: rgba(248,113,113,0.2); }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast-wrap {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 0.7rem 1.2rem;
+  font-size: 0.72rem;
+  color: var(--text2);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  animation: toast-in 0.3s ease, toast-out 0.3s ease 2.5s forwards;
+  white-space: nowrap;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  to { opacity: 0; transform: translateY(6px); }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 500px) {
+  .trackers-grid { grid-template-columns: 1fr; }
+  .app { padding: 2rem 1rem 4rem; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand">
+      <h1>Untethered</h1>
+      <p>Track the habits you're leaving behind</p>
+    </div>
+    <button class="btn-new" onclick="openNewModal()">
+      <span>＋</span> New Tracker
+    </button>
+  </header>
+
+  <!-- Grid -->
+  <div class="trackers-grid" id="trackersGrid"></div>
+
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ============================================================
+     NEW / EDIT TRACKER MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="newModal">
+  <div class="modal">
+    <div class="modal-title" id="newModalTitle">New Tracker</div>
+    <div class="modal-sub">Name the habit you want to stay away from.</div>
+
+    <div class="form-group">
+      <label class="form-label">Habit name</label>
+      <input class="form-input" id="inputName" type="text" placeholder="e.g. Social Media, Alcohol, News…" maxlength="40">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Icon</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Accent colour</label>
+      <div class="color-grid" id="colorGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Goal milestone (optional)</label>
+      <select class="form-select" id="inputGoal">
+        <option value="0">No goal</option>
+        <option value="1">1 day</option>
+        <option value="3">3 days</option>
+        <option value="7">1 week</option>
+        <option value="14">2 weeks</option>
+        <option value="30">30 days</option>
+        <option value="60">60 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeNewModal()">Cancel</button>
+      <button class="btn-modal-confirm" id="newModalConfirm" onclick="saveTracker()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     CUSTOM START TIME MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="startModal">
+  <div class="modal">
+    <div class="modal-title">Set start time</div>
+    <div class="modal-sub">When did you last engage in this habit? The timer will count up from that moment.</div>
+    <div class="form-group">
+      <label class="form-label">Date & time</label>
+      <input class="form-input" type="datetime-local" id="startDateInput">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeStartModal()">Cancel</button>
+      <button class="btn-modal-confirm" onclick="applyStartTime()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SLIP-UP CONFIRM MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="slipModal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--danger)">Reset this tracker?</div>
+    <div class="modal-sub" id="slipModalSub">This will save your streak to history and restart the clock from right now. Relapses are part of the journey — you still made progress.</div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeSlipModal()">Wait, never mind</button>
+      <button class="btn-modal-danger" onclick="confirmSlip()">Yes, reset it</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     DELETE CONFIRM MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--danger)">Delete tracker?</div>
+    <div class="modal-sub">This will permanently remove the tracker and all its history. This cannot be undone.</div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn-modal-danger" onclick="confirmDelete()">Delete forever</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const STORAGE_KEY = 'untethered_trackers_v2';
+
+const EMOJIS = ['🚫','📵','🧘','💪','🌿','🍃','☀️','🌙','⭐','🔥','❄️','🌊','🎯','🏆','💎','🦋','🌸','🍎','🧠','❤️','🛑','⚡','🎵','📚','✏️','🌱','🏔️','🌈'];
+const COLORS = [
+  { name: 'emerald', val: '#6ee7b7' },
+  { name: 'sky',     val: '#60a5fa' },
+  { name: 'violet',  val: '#a78bfa' },
+  { name: 'rose',    val: '#fb7185' },
+  { name: 'amber',   val: '#fbbf24' },
+  { name: 'orange',  val: '#fb923c' },
+  { name: 'lime',    val: '#a3e635' },
+  { name: 'cyan',    val: '#22d3ee' },
+];
+
+let trackers = []; // array of tracker objects
+
+function loadTrackers() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) trackers = JSON.parse(raw);
+  } catch(e) { trackers = []; }
+}
+
+function saveTrackers() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(trackers));
+}
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ============================================================
+// MODAL STATE
+// ============================================================
+let editingId = null;   // null = new, string = editing existing
+let slipId    = null;
+let deleteId  = null;
+let startId   = null;
+
+let selectedEmoji = EMOJIS[0];
+let selectedColor = COLORS[0].val;
+
+// ============================================================
+// NEW / EDIT MODAL
+// ============================================================
+function buildEmojiGrid() {
+  const g = document.getElementById('emojiGrid');
+  g.innerHTML = '';
+  EMOJIS.forEach(e => {
+    const btn = document.createElement('button');
+    btn.className = 'emoji-opt' + (e === selectedEmoji ? ' selected' : '');
+    btn.textContent = e;
+    btn.onclick = () => {
+      selectedEmoji = e;
+      g.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    g.appendChild(btn);
+  });
+}
+
+function buildColorGrid() {
+  const g = document.getElementById('colorGrid');
+  g.innerHTML = '';
+  COLORS.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'color-swatch' + (c.val === selectedColor ? ' selected' : '');
+    btn.style.background = c.val;
+    btn.title = c.name;
+    btn.onclick = () => {
+      selectedColor = c.val;
+      g.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    g.appendChild(btn);
+  });
+}
+
+function openNewModal(id = null) {
+  editingId = id;
+  const t = id ? trackers.find(t => t.id === id) : null;
+
+  document.getElementById('newModalTitle').textContent = t ? 'Edit Tracker' : 'New Tracker';
+  document.getElementById('newModalConfirm').textContent = t ? 'Save' : 'Create';
+  document.getElementById('inputName').value = t ? t.name : '';
+  document.getElementById('inputGoal').value = t ? (t.goalDays || 0) : 0;
+
+  selectedEmoji = t ? t.icon : EMOJIS[0];
+  selectedColor = t ? t.color : COLORS[0].val;
+
+  buildEmojiGrid();
+  buildColorGrid();
+  document.getElementById('newModal').classList.add('open');
+  setTimeout(() => document.getElementById('inputName').focus(), 100);
+}
+
+function closeNewModal() {
+  document.getElementById('newModal').classList.remove('open');
+  editingId = null;
+}
+
+function saveTracker() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) { document.getElementById('inputName').focus(); return; }
+
+  const goalDays = parseInt(document.getElementById('inputGoal').value) || 0;
+
+  if (editingId) {
+    const t = trackers.find(t => t.id === editingId);
+    if (t) { t.name = name; t.icon = selectedEmoji; t.color = selectedColor; t.goalDays = goalDays; }
+  } else {
+    trackers.push({
+      id:        genId(),
+      name:      name,
+      icon:      selectedEmoji,
+      color:     selectedColor,
+      startTime: Date.now(),
+      history:   [],
+      goalDays:  goalDays,
+    });
+  }
+
+  saveTrackers();
+  closeNewModal();
+  renderAll();
+  toast(editingId ? `"${name}" updated` : `"${name}" tracker started`);
+}
+
+// ============================================================
+// START TIME MODAL
+// ============================================================
+function openStartModal(id) {
+  startId = id;
+  const t = trackers.find(t => t.id === id);
+  // Pre-fill with current start
+  const d = new Date(t.startTime);
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  document.getElementById('startDateInput').value = d.toISOString().slice(0,16);
+  document.getElementById('startModal').classList.add('open');
+}
+
+function closeStartModal() {
+  document.getElementById('startModal').classList.remove('open');
+  startId = null;
+}
+
+function applyStartTime() {
+  const val = document.getElementById('startDateInput').value;
+  if (!val) return;
+  const ts = new Date(val).getTime();
+  if (ts > Date.now()) { toast('⚠ Start time cannot be in the future'); return; }
+  const t = trackers.find(t => t.id === startId);
+  if (t) { t.startTime = ts; saveTrackers(); renderAll(); toast('Start time updated'); }
+  closeStartModal();
+}
+
+// ============================================================
+// SLIP-UP MODAL
+// ============================================================
+function openSlipModal(id) {
+  slipId = id;
+  const t = trackers.find(t => t.id === id);
+  document.getElementById('slipModalSub').textContent =
+    `Your current "${t.name}" streak will be saved to history and the clock restarts from now.`;
+  document.getElementById('slipModal').classList.add('open');
+}
+
+function closeSlipModal() {
+  document.getElementById('slipModal').classList.remove('open');
+  slipId = null;
+}
+
+function confirmSlip() {
+  const t = trackers.find(t => t.id === slipId);
+  if (!t) { closeSlipModal(); return; }
+  const elapsed = Date.now() - t.startTime;
+  if (elapsed > 60000) {
+    t.history.push({ duration: elapsed, endTime: Date.now() });
+    if (t.history.length > 50) t.history = t.history.slice(-50);
+  }
+  t.startTime = Date.now();
+  saveTrackers();
+  closeSlipModal();
+  // flash card
+  const card = document.getElementById('card-' + t.id);
+  if (card) { card.classList.add('flashing'); setTimeout(() => card.classList.remove('flashing'), 800); }
+  renderHistory(t);
+  toast(`Reset. Start fresh — you got this 💪`);
+}
+
+// ============================================================
+// DELETE MODAL
+// ============================================================
+function openDeleteModal(id) {
+  deleteId = id;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  deleteId = null;
+}
+
+function confirmDelete() {
+  trackers = trackers.filter(t => t.id !== deleteId);
+  saveTrackers();
+  closeDeleteModal();
+  renderAll();
+  toast('Tracker deleted');
+}
+
+// ============================================================
+// DROPDOWN MENUS — close all open ones
+// ============================================================
+document.addEventListener('click', e => {
+  if (!e.target.closest('.card-menu-btn') && !e.target.closest('.card-dropdown')) {
+    document.querySelectorAll('.card-dropdown.open').forEach(d => d.classList.remove('open'));
+  }
+});
+
+function toggleDropdown(id) {
+  const dd = document.getElementById('dd-' + id);
+  const wasOpen = dd.classList.contains('open');
+  document.querySelectorAll('.card-dropdown.open').forEach(d => d.classList.remove('open'));
+  if (!wasOpen) dd.classList.add('open');
+}
+
+// ============================================================
+// HISTORY PANEL TOGGLE
+// ============================================================
+function toggleHistory(id) {
+  const panel = document.getElementById('hist-' + id);
+  panel.classList.toggle('open');
+  const btn = document.getElementById('histbtn-' + id);
+  btn.textContent = panel.classList.contains('open') ? 'Hide' : 'History';
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+
+function fmtTimer(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+
+function fmtDuration(ms) {
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function getDaysLabel(ms) {
+  const days  = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  if (days === 0 && hours === 0) return '';
+  if (days === 0) return `${hours} hour${hours !== 1 ? 's' : ''}`;
+  if (hours === 0) return `${days} day${days !== 1 ? 's' : ''}`;
+  return `${days} day${days !== 1 ? 's' : ''}, ${hours} hr`;
+}
+
+function fmtDate(ts) {
+  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function renderHistory(t) {
+  const el = document.getElementById('histrows-' + t.id);
+  if (!el) return;
+  if (!t.history || t.history.length === 0) {
+    el.innerHTML = '<div class="history-empty">No past streaks yet.</div>';
+    return;
+  }
+  el.innerHTML = [...t.history].reverse().slice(0, 10).map(h => `
+    <div class="history-row">
+      <span class="history-dur">${fmtDuration(h.duration)}</span>
+      <span class="history-date">${fmtDate(h.endTime)}</span>
+    </div>
+  `).join('');
+}
+
+function renderAll() {
+  const grid = document.getElementById('trackersGrid');
+
+  if (trackers.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="emoji">🌿</div>
+        <h2>Nothing to track yet</h2>
+        <p>Create your first tracker to start measuring your time free from a habit.</p>
+      </div>`;
+    return;
+  }
+
+  // Preserve open history panels
+  const openHistories = new Set();
+  document.querySelectorAll('.card-history.open').forEach(el => openHistories.add(el.dataset.id));
+
+  grid.innerHTML = trackers.map(t => {
+    const histOpen = openHistories.has(t.id);
+    return `
+    <div class="tracker-card" id="card-${t.id}">
+      <div class="card-accent-bar" style="--card-color:${t.color}"></div>
+
+      <div class="card-header">
+        <div class="card-icon-name">
+          <span class="card-icon">${t.icon}</span>
+          <span class="card-name">${escHtml(t.name)}</span>
+        </div>
+        <div style="position:relative">
+          <button class="card-menu-btn" onclick="toggleDropdown('${t.id}')" title="Options">⋯</button>
+          <div class="card-dropdown" id="dd-${t.id}">
+            <button class="dropdown-item" onclick="openStartModal('${t.id}');toggleDropdown('${t.id}')">
+              ⏱ Set start time
+            </button>
+            <button class="dropdown-item" onclick="openNewModal('${t.id}');toggleDropdown('${t.id}')">
+              ✏️ Edit tracker
+            </button>
+            <button class="dropdown-item danger" onclick="openDeleteModal('${t.id}');toggleDropdown('${t.id}')">
+              🗑 Delete tracker
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-timer" id="timer-${t.id}">00:00:00</div>
+        <div class="card-days"  id="days-${t.id}"></div>
+        ${t.goalDays ? `
+        <div class="card-progress-wrap">
+          <div class="card-progress-track">
+            <div class="card-progress-fill" id="prog-${t.id}" style="--card-color:${t.color};width:0%"></div>
+          </div>
+          <div class="card-progress-label" id="proglabel-${t.id}">goal: ${t.goalDays}d</div>
+        </div>` : ''}
+      </div>
+
+      <div class="card-footer">
+        <button class="btn-slip" onclick="openSlipModal('${t.id}')">⚑ I slipped up</button>
+        <button class="btn-history-toggle" id="histbtn-${t.id}" onclick="toggleHistory('${t.id}')">
+          ${histOpen ? 'Hide' : 'History'}
+        </button>
+      </div>
+
+      <div class="card-history ${histOpen ? 'open' : ''}" id="hist-${t.id}" data-id="${t.id}">
+        <div class="history-title">Past Streaks</div>
+        <div id="histrows-${t.id}"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  trackers.forEach(t => renderHistory(t));
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ============================================================
+// TICK — update all timers every second
+// ============================================================
+function tick() {
+  const now = Date.now();
+  trackers.forEach(t => {
+    const elapsed = now - t.startTime;
+
+    const timerEl = document.getElementById('timer-' + t.id);
+    if (timerEl) timerEl.textContent = fmtTimer(elapsed);
+
+    const daysEl = document.getElementById('days-' + t.id);
+    if (daysEl) daysEl.textContent = getDaysLabel(elapsed);
+
+    if (t.goalDays) {
+      const progEl = document.getElementById('prog-' + t.id);
+      const pct = Math.min(100, (elapsed / (t.goalDays * 86400000)) * 100);
+      if (progEl) progEl.style.width = pct + '%';
+    }
+  });
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg) {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ============================================================
+// CLOSE MODALS ON OVERLAY CLICK
+// ============================================================
+['newModal','startModal','slipModal','deleteModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', e => {
+    if (e.target === e.currentTarget) {
+      e.currentTarget.classList.remove('open');
+    }
+  });
+});
+
+// ============================================================
+// ENTER KEY in name field
+// ============================================================
+document.getElementById('inputName').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveTracker();
+});
+
+// ============================================================
+// INIT
+// ============================================================
+loadTrackers();
+renderAll();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
